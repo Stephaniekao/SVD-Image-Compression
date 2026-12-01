@@ -7,39 +7,40 @@ Cleaning steps (record these in the report):
 
 Run:  python src/run_real.py
 """
-from pathlib import Path
-
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
+from config import DATA_PATH, FIGURES_DIR as OUTPUT_DIR
 from image_analysis import load_image
-from methods import my_svd_power, my_rank_k, my_energy, my_storage_cost
-from verify import report, align_signs
+from methods import my_energy, my_rank_k, my_storage_cost, my_svd_power
+from verify import align_signs, report
 
-ROOT = Path(__file__).resolve().parent.parent
-OUTPUT_DIR = ROOT / "figures"
-K_MAX = 50              # largest k we need
-K_SHOW = [5, 20, 50]
+K_MAX = 50              # largest k we need (enough for 99% energy)
+K_SHOW = [5, 20, 50]    # k values shown in the figures and the table
+ENERGY_LEVELS = (0.95, 0.99)
 
 
 # Smallest k with energy(k) >= p
 def k_for(energy, p):
-    """Input: energy (from my_energy), p (e.g. 0.95). Output: k (int).
+    """Smallest k that keeps a fraction p of the energy.
 
-    Stops with a message if the top K_MAX singular values keep less than p.
+    Input:  energy, shape (K,), from my_energy; p (float, e.g. 0.95).
+    Output: k (int). Stops with a message if the top K values keep less than p.
     """
     hit = np.flatnonzero(energy >= p)
     if hit.size == 0:
-        raise SystemExit(f"The top {len(energy)} singular values keep less than {p:.0%}; raise K_MAX.")
+        raise SystemExit(f"The top {len(energy)} singular values keep less than "
+                         f"{p:.0%}; raise K_MAX.")
     k = int(hit[0] + 1)
     return k
 
 
 def main():
+    """Load the image, run the SVD, compare with NumPy, print the tables, save the figures."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Load the grayscale matrix A
-    A = load_image(ROOT / "data" / "photo.jpeg")
+    A = load_image(DATA_PATH)
     m, n = A.shape
     total = np.sum(A ** 2)          # ||A||_F^2 = sum of all sigma_i^2   (Iteration 2, Q4)
 
@@ -66,14 +67,14 @@ def main():
 
     # 4. Q5: energy(k) = sum_{i<=k} sigma_i^2 / ||A||_F^2
     energy = my_energy(sig, A)
-    k95 = k_for(energy, 0.95)
-    k99 = k_for(energy, 0.99)
+    k95 = k_for(energy, ENERGY_LEVELS[0])
+    k99 = k_for(energy, ENERGY_LEVELS[1])
 
     # Same rule on the centred image (mean brightness removed), for comparison only
     A_centred = A - A.mean()
     sig_c, _, _ = my_svd_power(A_centred, k=K_MAX)
     energy_c = my_energy(sig_c, A_centred)
-    k95_c = k_for(energy_c, 0.95)
+    k95_c = k_for(energy_c, ENERGY_LEVELS[0])
 
     print("\n=== Q5. Energy ===")
     print(f"sigma_1^2 alone keeps {energy[0]:.2%} of the energy")

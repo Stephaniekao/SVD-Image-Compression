@@ -1,3 +1,10 @@
+"""Iteration 2 simulation check (kept for reference; not used by the final results).
+
+In Iteration 2 the SVD was computed with numpy.linalg.eigh on A^T A; the
+from-scratch version is in methods.py and simulate.py.
+
+Run:  python src/simulation.py
+"""
 import numpy as np
 
 rng = np.random.default_rng(0)

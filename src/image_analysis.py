@@ -1,9 +1,17 @@
-from pathlib import Path
-import argparse
+"""Data exploration of the real image, and load_image() for the SVD scripts.
 
-import numpy as np
+Run:  python src/image_analysis.py data/photo.jpeg
+"""
+import argparse
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
 from PIL import Image
+
+from config import FIGURES_DIR
+
+GRAY_LEVELS = 255    # 8-bit images store brightness 0, ..., 255
 
 
 def load_image(image_path):
@@ -13,15 +21,21 @@ def load_image(image_path):
       1. Convert to grayscale with PIL's convert("L"):
          L = 0.299 R + 0.587 G + 0.114 B  (ITU-R 601-2 luma).
       2. Convert to float and divide by 255, so every entry A_ij is in [0, 1].
-    One entry A_ij is the brightness of pixel (i, j).
+    Input:  image_path (str or Path).
+    Output: A, shape (m, n) = (height, width); A_ij is the brightness of pixel (i, j).
     """
     with Image.open(image_path) as img:
         gray = img.convert("L")
-        A = np.asarray(gray, dtype=float) / 255.0
+        A = np.asarray(gray, dtype=float) / GRAY_LEVELS
     return A
 
 
 def analyze_image(image_path, output_dir):
+    """Print image statistics and save three exploration figures.
+
+    Input:  image_path (str or Path); output_dir, folder for the figures.
+    Output: none. Saves original_image.png, rgb_histogram.png, grayscale_image.png.
+    """
     image_path = Path(image_path)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -91,7 +105,7 @@ def analyze_image(image_path, output_dir):
     for i in range(3):
         plt.hist(
             image[:, :, i].ravel(),
-            bins=np.arange(257),
+            bins=np.arange(GRAY_LEVELS + 2),
             color=colors[i],
             alpha=0.4,
             label=labels[i]
@@ -142,8 +156,8 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--output_dir",
-        default="figures",
-        help="Directory for output figures"
+        default=FIGURES_DIR,
+        help="Directory for output figures (default: figures/ in the repository)"
     )
 
     args = parser.parse_args()
