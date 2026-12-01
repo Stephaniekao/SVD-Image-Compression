@@ -1,6 +1,6 @@
 # Image Compression and Reconstruction Using the SVD
 
-**DS5020 Final Project · Team 16**
+**DS5020 Final Project**
 **Team members:** Chengyuan Liu, Wan Chi Kao
 
 We compress a grayscale image by keeping only its largest singular values. We wrote the SVD **from scratch with NumPy only** (power iteration with deflation on AᵀA). We check it in three ways: with a small example that has an exact answer, with a simulation where the true answer is known, and with `numpy.linalg.svd`.
