@@ -8,25 +8,24 @@ The simulation is low rank by construction, so its checks show what "passing" lo
 
 Run:  python src/check_assumptions.py
 """
-from pathlib import Path
-
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
+from config import DATA_PATH, FIGURES_DIR as OUTPUT_DIR
 from image_analysis import load_image
+from methods import my_energy, my_rank_k, my_svd_power
 from simulate import simulate_low_rank
-from methods import my_svd_power, my_rank_k, my_energy
 
-ROOT = Path(__file__).resolve().parent.parent
-OUTPUT_DIR = ROOT / "figures"
+FLOOR = 1e-17    # lower limit for the log-scale plot (an exact 0 cannot be shown)
 
 
 def check(name, A, k_max, ks):
     """Run the four checks on one data matrix.
 
-    Input:  name (str), A (m x n), k_max (number of singular values to compute),
-            ks (values of k to print, each < k_max).
-    Output: sig (ours, length k_max), s_lib (library, all), rel (relative error of each sigma_i).
+    Input:  name (str); A, shape (m, n); k_max, number of singular values to compute;
+            ks, values of k to print (each < k_max).
+    Output: sig, shape (k_max,), ours; s_lib, shape (min(m, n),), library;
+            rel, shape (k_max,), relative error of each sigma_i.
     """
     m, n = A.shape
     total = np.sum(A ** 2)
@@ -46,7 +45,8 @@ def check(name, A, k_max, ks):
     print("2. Frobenius error vs worst entry")
     for k in ks:
         R = A - my_rank_k(sig, U, V, k)
-        print(f"   k = {k:3d}: ||A - A_k||_F / ||A||_F = {np.sqrt(np.sum(R ** 2) / total):.4f}, "
+        rel_error = np.sqrt(np.sum(R ** 2) / total)
+        print(f"   k = {k:3d}: ||A - A_k||_F / ||A||_F = {rel_error:.4f}, "
               f"max |a_ij - (A_k)_ij| = {np.abs(R).max():.4f}")
 
     # 3. Sorted: sigma_1 >= sigma_2 >= ...;  paired: A v_i = sigma_i u_i;  orthonormal: U^T U = I
@@ -74,16 +74,17 @@ def check(name, A, k_max, ks):
 
 
 def main():
+    """Run the checks on the simulation, then on the real image, and save the figure."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Simulation first (low rank by construction)
-    A_sim = simulate_low_rank(m=120, n=80, r=5, noise=0.01, seed=0)
+    A_sim = simulate_low_rank()
     sig_s, lib_s, rel_s = check("Simulation", A_sim, k_max=80, ks=[5, 10])
     _, U5, _ = my_svd_power(A_sim, k=5)
     print(f"   Top 5 only: max |U^T U - I| = {np.abs(U5.T @ U5 - np.eye(5)).max():.2e}")
 
     # 2. Real image
-    A_real = load_image(ROOT / "data" / "photo.jpeg")
+    A_real = load_image(DATA_PATH)
     sig_r, lib_r, rel_r = check("Real image", A_real, k_max=51, ks=[5, 20, 50])
 
     # 3. Figure: singular values (log scale) and relative error of each sigma_i
@@ -97,8 +98,10 @@ def main():
     axes[0].set_title("Assumption 1: singular values")
     axes[0].legend()
 
-    axes[1].semilogy(np.arange(1, len(rel_s) + 1), np.maximum(rel_s, 1e-17), "o", ms=3, label="simulation")
-    axes[1].semilogy(np.arange(1, len(rel_r) + 1), np.maximum(rel_r, 1e-17), "s", ms=3, label="real image")
+    axes[1].semilogy(np.arange(1, len(rel_s) + 1), np.maximum(rel_s, FLOOR), "o", ms=3,
+                     label="simulation")
+    axes[1].semilogy(np.arange(1, len(rel_r) + 1), np.maximum(rel_r, FLOOR), "s", ms=3,
+                     label="real image")
     axes[1].set_xlabel("i")
     axes[1].set_ylabel(r"$|\sigma_i - \sigma_i^{lib}| / \sigma_i^{lib}$")
     axes[1].set_title("Assumption 4: accuracy through $A^TA$")

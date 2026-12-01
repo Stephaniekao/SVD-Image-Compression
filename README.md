@@ -1,191 +1,135 @@
-# Image Compression with the SVD
+# Image Compression and Reconstruction Using the SVD
 
-**DS5020 Final Project, Iteration 3**
+**DS5020 Final Project · Team 16**
+**Team members:** Chengyuan Liu, Wan Chi Kao
 
-**Team Members:** Chengyuan Liu, Wan Chi Kao
-**Project Leader (Iteration 3):** Wan Chi Kao
+We compress a grayscale image by keeping only its largest singular values. We wrote the SVD **from scratch with NumPy only** (power iteration with deflation on AᵀA). We check it in three ways: with a small example that has an exact answer, with a simulation where the true answer is known, and with `numpy.linalg.svd`.
 
-## Project Overview
+`numpy.linalg` is used only to check our answers. It is never used inside `src/methods.py`.
 
-In this project, we study how the Singular Value Decomposition (SVD) can be used for image compression. The main idea is to keep only the largest singular values, so we can reduce the storage cost without losing too much information.
+## Research questions
 
-In Iteration 2, we derived the mathematics of the SVD and checked it with a simulation. In Iteration 3, we implement the SVD **from scratch with NumPy only** (power iteration with deflation on $A^\top A$) and verify it in three ways:
+| | Question |
+|---|---|
+| RQ1 | How much storage does a rank-k SVD need for a given image quality? |
+| RQ2 | Does our from-scratch SVD match a library, and when is it slow? |
 
-1. A small worked example ($2 \times 2$) computed step by step with exact fractions.
-2. A simulation where the true answer is known, compared with the truth and with `numpy.linalg.svd`.
-3. The real image, compared with `numpy.linalg.svd`.
+## Dataset
 
-`numpy.linalg` is used only to check our answers, never inside `src/methods.py`.
+| | |
+|---|---|
+| File | `data/photo.jpeg` (included in this repository) |
+| Source | An illustration generated with ChatGPT (OpenAI) from a photo of Wan Chi Kao's own pet. It is AI-generated, not a camera photo. |
+| License | Under OpenAI's Terms of Use, the user owns the generated output. We share it here only for this course project. |
+| Size | 724 × 1086 pixels, RGB, JPEG |
+| Preprocessing | Converted to grayscale with 0.299R + 0.587G + 0.114B, then divided by 255, so every entry is in [0, 1]. No pixels are removed. This is done by `load_image()` in `src/image_analysis.py`. |
 
-The Iteration 2 version of this repository is saved as the release **`iteration-2`**.
+The simulated data is made in code (`src/simulate.py`): A = L + 0.01·E. Here L = BC has rank exactly 5, and B, C and E have N(0, 1) entries. The default size is 120 × 80 with seed 0.
 
-## Project Structure
+## Setup
 
-```text
-.
-├── data/
-│   └── photo.jpeg
-├── figures/
-│   ├── original_image.png
-│   ├── rgb_histogram.png
-│   ├── grayscale_image.png
-│   ├── sim_error_vs_size.png
-│   ├── real_energy.png
-│   ├── real_reconstructions.png
-│   └── assumption_checks.png
-├── src/
-│   ├── methods.py            # from-scratch SVD, one function per algorithm step
-│   ├── simulate.py           # simulate_low_rank(): the Iteration 2 simulation as a function
-│   ├── small_example.py      # the 2 x 2 example, step by step
-│   ├── check_simulation.py   # simulation test
-│   ├── run_real.py           # real image and library comparison
-│   ├── check_assumptions.py  # assumption checks on simulated and real data
-│   ├── verify.py             # comparison and sign-alignment helpers
-│   ├── image_analysis.py     # data exploration and load_image()
-│   ├── test_methods.py       # quick tests of each function in methods.py
-│   └── simulation.py         # Iteration 2 simulation check (kept for reference)
-├── docs/
-│   ├── iteration2.pdf
-│   ├── iteration3.pdf
-│   ├── Iteration2_Project_Plan.xlsx
-│   └── Iteration3_Project_Plan.xlsx
-└── README.md
-```
-
-## Requirements
-
-We use Python 3 and the following libraries:
-
-- NumPy
-- Matplotlib
-- Pillow (only to read the image file)
+We use Python 3.10 or later.
 
 ```bash
-python -m pip install numpy matplotlib pillow
+python -m pip install -r requirements.txt
 ```
 
-## How to Run
+## How to reproduce all results
 
-Run every command from the main repository folder, so that figures are saved in `figures/`.
-
-### 1. Small worked example
+Run this one command from the main repository folder:
 
 ```bash
-python src/small_example.py
+python src/run_all.py
 ```
 
-Computes the SVD of A = [[3, 0], [4, 5]] step by step with exact fractions, checks it by substitution, then runs `my_svd_power` on the same matrix and compares with the exact values and `numpy.linalg.svd`.
+It runs every script below in order and stops if one of them fails. Every number in the report and the slides is printed by one of these scripts, and every figure is saved in `figures/`. The paths are built from the repository folder, so the scripts also work when you run them from another folder.
 
-### 2. Simulation test
+| Script | What it does | Figures |
+|---|---|---|
+| `test_methods.py` | Tests each function in `methods.py` on the 2 × 2 example | – |
+| `simulate.py` | Checks that the simulation matches Iteration 2 exactly | – |
+| `small_example.py` | Computes the SVD of A = [[3, 0], [4, 5]] step by step with exact fractions | – |
+| `check_simulation.py` | Compares with NumPy and with the truth L, and runs the k = 8 stress test | `sim_error_vs_size.png` |
+| `image_analysis.py` | Prints image statistics | `original_image.png`, `rgb_histogram.png`, `grayscale_image.png` |
+| `run_real.py` | Runs the SVD on the real image: library check, energy, error and storage | `real_energy.png`, `real_reconstructions.png` |
+| `check_assumptions.py` | Checks the four assumptions, on the simulation first, then on the image | `assumption_checks.png` |
 
-```bash
-python src/check_simulation.py
-```
+You can also run one script by itself, for example `python src/check_simulation.py`.
 
-Runs the from-scratch SVD on the Iteration 2 simulation (120 × 80, rank 5 plus noise 0.01, seed 0) in three parts:
+All parameters are set in one place, `src/config.py`: the stopping tolerance (10⁻¹²), the maximum number of iterations (10,000), the random seed (0), the simulation size and noise level, and the file paths.
 
-- **Part 1:** compares $\sigma_i$, $U$ and $V$ (signs aligned) with `numpy.linalg.svd`, and checks $\Vert A - A_5\Vert _F^2 = \sum_{i>5} \sigma_i^2$.
-- **Part 2:** compares the rank-5 approximation with the noise-free truth $L$ for four sizes and saves `figures/sim_error_vs_size.png`.
-- **Part 3:** stress test with $k = 8$, showing slow convergence when $\sigma_{i+1}/\sigma_i$ is close to 1.
+## Main results
 
-### 3. Real image
+**Library check (RQ2).** On the simulation, the top 5 singular values match `numpy.linalg.svd` to 7.11 × 10⁻¹⁴. U and V (after aligning signs) match to 3.03 × 10⁻¹². On the real image, the top 50 singular values match to about 2 × 10⁻¹³, and U and V to about 4 × 10⁻¹¹. Small rounding differences can change a little from computer to computer.
 
-```bash
-python src/run_real.py
-```
+**Truth check.** The rank-5 approximation is close to the truth L, and the error gets smaller as the matrix gets bigger:
 
-Loads `data/photo.jpeg` as a grayscale matrix in [0, 1], runs `my_svd_power` (k = 50), compares with `numpy.linalg.svd`, prints the energy, error and storage cost for k = 2 (95% energy), 5, 16 (99% energy), 20 and 50, and saves `figures/real_energy.png` and `figures/real_reconstructions.png`. The script takes no command-line arguments.
+| Size | ‖A₅ − L‖ / ‖L‖ | Prediction 0.01·√((m + n)/(mn)) | ‖A − L‖ / ‖L‖ |
+|---|---:|---:|---:|
+| 60 × 40 | 2.01e-03 | 2.04e-03 | 4.28e-03 |
+| 120 × 80 | 1.48e-03 | 1.44e-03 | 4.78e-03 |
+| 480 × 320 | 7.33e-04 | 7.22e-04 | 4.50e-03 |
+| 1200 × 800 | 4.56e-04 | 4.56e-04 | 4.49e-03 |
 
-### 4. Assumption checks
-
-```bash
-python src/check_assumptions.py
-```
-
-Checks the four Iteration 2 assumptions on the simulation first, then on the real image, and saves `figures/assumption_checks.png`.
-
-`src/verify.py` holds the shared `report(name, mine, ref)` helper and the sign-alignment helper used by the small-example and real-data scripts.
-
-### Other scripts
-
-```bash
-python src/test_methods.py                   # test each function in methods.py on the 2 x 2 example
-python src/simulate.py                       # check that the simulation matches Iteration 2 exactly
-python src/image_analysis.py data/photo.jpeg # image statistics and figures
-```
-
-## Results
-
-### Simulation test
-
-Comparison with `numpy.linalg.svd` (120 × 80):
-
-| Quantity | Max difference |
-|---|---:|
-| $\sigma_1, \dots, \sigma_5$ | 7.11e-14 |
-| $U$ (signs aligned) | 2.61e-12 |
-| $V$ (signs aligned) | 3.03e-12 |
-| Squared Frobenius reconstruction error versus sum of squared discarded singular values | 1.78e-15 |
-
-Comparison with the truth $L$:
-
-| Size | $\Vert A_5 - L\Vert _F / \Vert L\Vert _F$ | $\Vert A - L\Vert _F / \Vert L\Vert _F$ |
-|---|---:|---:|
-| 60 × 40 | 2.01e-03 | 4.28e-03 |
-| 120 × 80 | 1.48e-03 | 4.78e-03 |
-| 480 × 320 | 7.33e-04 | 4.50e-03 |
-| 1200 × 800 | 4.56e-04 | 4.49e-03 |
-
-The log–log slope is −0.50, so the error shrinks like $1/\sqrt{m}$.
+The log–log slope is −0.50, so the error shrinks like 1/√m.
 
 ![Simulation error against size](figures/sim_error_vs_size.png)
 
-Stress test ($k = 8$): the noise singular values $\sigma_6, \sigma_7, \sigma_8$ are almost equal ($\sigma_8/\sigma_7 \approx 0.99$), so $v_8$ needs about 1,900 iterations, while $v_1, \dots, v_5$ need at most about 250.
+**Slow convergence (RQ2).** Each step of power iteration multiplies the error by about (σᵢ₊₁/σᵢ)². In the k = 8 stress test, σ₆, σ₇ and σ₈ come from noise and are almost equal (σ₉/σ₈ ≈ 0.99). So v₈ needs about 1,900 iterations, while v₁, …, v₅ need at most about 250.
 
-### Small worked example
+**Small example.** For A = [[3, 0], [4, 5]], the eigenvalues of AᵀA are 45 and 5, so the singular values are 3√5 and √5. The exact rank-1 approximation is [[3/2, 3/2], [9/2, 9/2]], and its squared error is exactly 5 = σ₂².
 
-For A = [[3, 0], [4, 5]], the eigenvalues of AᵀA are 45 and 5, giving singular values 3√5 and √5. The exact rank-1 approximation is [[3/2, 3/2], [9/2, 9/2]], and its squared Frobenius error is exactly 5. The from-scratch implementation agrees with the exact singular vectors to about 6e-13 after sign alignment.
+**Storage vs. quality (RQ1).** A rank-k approximation stores k(m + n + 1) numbers, out of mn = 786,264 for the original image.
 
-### Real image
+| k | Energy kept | Relative error | Storage / mn |
+|---:|---:|---:|---:|
+| 2 (95% energy) | 95.69% | 20.75% | 0.46% |
+| 5 | 97.74% | 15.03% | 1.15% |
+| 20 | 99.17% | 9.09% | 4.61% |
+| 50 | 99.54% | 6.75% | 11.52% |
 
-The image is 724 × 1086. In Iteration 2 we analyzed the RGB channels; in Iteration 3 we convert it to grayscale ($0.299R + 0.587G + 0.114B$) and scale it to $[0, 1]$, as the Iteration 3 handout asks.
+The 95% energy rule gives only k = 2 (and 99% energy needs k = 16), but the k = 2 image is still blurry. The reason is that the mean brightness alone has 86.75% of the energy. Without the mean brightness, 95% energy needs k = 28. We recommend k = 50: it keeps 11.5% of the numbers with 6.75% error, and the image looks clear.
 
-The top 50 singular values agree with NumPy to about 2e-13 in maximum absolute difference. After sign alignment, U and V agree to about 4e-11. These numerical differences may vary slightly across environments.
-
-The smallest k retaining 95% of the original image energy is 2. The first singular value alone retains 94.01%, while the constant mean-brightness component accounts for 86.75% of the image's total squared Frobenius norm. Retaining 95% of the energy therefore still gives a visibly blurred reconstruction. Retaining 99% requires k = 16. For the centred image, retaining 95% requires k = 28.
-
-| k | Energy retained | Relative Frobenius error | Stored values | Fraction of original storage |
-|---:|---:|---:|---:|---:|
-| 2 (95% energy) | 95.69% | 20.75% | 3,622 | 0.46% |
-| 5 | 97.74% | 15.03% | 9,055 | 1.15% |
-| 20 | 99.17% | 9.09% | 36,220 | 4.61% |
-| 50 | 99.54% | 6.75% | 90,550 | 11.52% |
-
-The original matrix stores 786,264 values. The rank-k representation stores k(m + n + 1) values. These counts compare numbers of stored values.
-
-![Energy retained by rank](figures/real_energy.png)
+![Energy kept by rank](figures/real_energy.png)
 
 ![Real-image reconstructions](figures/real_reconstructions.png)
 
-### Assumption checks
-
-The simulated data has a clear singular-value gap at rank 5. The real image has a gradual tail after its leading components. Small relative Frobenius error can coexist with large local pixel errors, so the reconstruction images are also inspected.
-
-The singular values are decreasing and the retained left singular vectors are approximately orthonormal. The real image is 724 × 1086, so AᵀA is singular. Its zero eigenvalues do not prevent computing the leading components; the computed top 50 singular values agree closely with NumPy. The full simulation's small noise components show greater numerical error than its leading five components.
+**Assumptions.** The simulation has a clear gap after σ₅, but the real image does not: its singular values go down slowly. A small total error can still hide large errors at single pixels, so we also look at the images. The image is 724 × 1086, so AᵀA is 1086 × 1086 with rank at most 724, which makes it singular. This is not a problem, because power iteration only finds the largest eigenvalues.
 
 ![Assumption checks](figures/assumption_checks.png)
 
-## Reproducibility
+## Project structure
 
-We use `np.random.default_rng(0)` to fix the random seed. `simulate_low_rank()` draws the random numbers in the same order as the Iteration 2 script, so it produces exactly the same matrix.
+```text
+.
+├── data/photo.jpeg               # AI-generated image (see Dataset)
+├── figures/                      # every figure, made by the scripts
+├── src/
+│   ├── config.py                 # all parameters and paths
+│   ├── run_all.py                # runs every script in order
+│   ├── methods.py                # from-scratch SVD, one function per algorithm step
+│   ├── simulate.py               # simulation with a known answer
+│   ├── verify.py                 # comparison and sign-alignment helpers
+│   ├── image_analysis.py         # data exploration and load_image()
+│   ├── test_methods.py           # tests of each function in methods.py
+│   ├── small_example.py          # the 2 x 2 example, step by step
+│   ├── check_simulation.py       # simulation test
+│   ├── run_real.py               # real image and library comparison
+│   ├── check_assumptions.py      # assumption checks
+│   └── simulation.py             # Iteration 2 check (kept for reference only)
+├── docs/                         # reports (PDF) and project plans (Excel)
+├── requirements.txt
+└── README.md
+```
 
-## Project Report
+## Team contributions
 
-Our report is written in LaTeX on Overleaf.
+- **Wan Chi Kao:** the from-scratch SVD (`methods.py`, `test_methods.py`), the simulation test and stress test (`check_simulation.py`), and the code structure (`config.py`, `run_all.py`). Project leader for Iteration 3.
+- **Chengyuan Liu:** the small example, the real-image analysis and the assumption checks (`small_example.py`, `run_real.py`, `check_assumptions.py`, `verify.py`). Project leader for Iteration 2.
 
-- [Iteration 2 Report (PDF)](docs/iteration2.pdf)
-- [Iteration 3 Report (PDF)](docs/Iteration3.pdf)
+## Reports
 
-The updated Excel project plan is in the `docs` folder.
+- [Iteration 2 report](docs/iteration2.pdf)
+- [Iteration 3 report](docs/iteration3.pdf)
+- Project plans: [Iteration 2](docs/Iteration2_Project_Plan.xlsx), [Iteration 3](docs/Iteration3_Project_Plan.xlsx)
 
-The updated plan is [Iteration3_Project_Plan.xlsx](docs/Iteration3_Project_Plan.xlsx).
