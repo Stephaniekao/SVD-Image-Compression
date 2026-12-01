@@ -133,4 +133,3 @@ The 95% energy rule gives only k = 2 (and 99% energy needs k = 16), but the k = 
 - [Iteration 3 report](docs/iteration3.pdf)
 - Project plans: [Iteration 2](docs/Iteration2_Project_Plan.xlsx), [Iteration 3](docs/Iteration3_Project_Plan.xlsx)
 
-The Iteration 2 version of this repository is saved as the release `iteration-2`.
