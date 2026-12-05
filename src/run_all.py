@@ -16,7 +16,9 @@ SCRIPTS = [
     ["image_analysis.py", str(DATA_PATH)],
     ["run_real.py"],
     ["check_assumptions.py"],
-    # Add the baseline, probability and demo scripts here when they are in src/.
+    ["baseline.py"],
+    ["probability.py"],
+    ["demo.py", "--k", "2", "5", "20", "50", "100"],
 ]
 
 
