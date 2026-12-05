@@ -53,8 +53,13 @@ It runs every script below in order and stops if one of them fails. Every number
 | `image_analysis.py` | Prints image statistics | `original_image.png`, `rgb_histogram.png`, `grayscale_image.png` |
 | `run_real.py` | Runs the SVD on the real image: library check, energy, error and storage | `real_energy.png`, `real_reconstructions.png` |
 | `check_assumptions.py` | Checks the four assumptions, on the simulation first, then on the image | `assumption_checks.png` |
+| `baseline.py` | Compares the SVD with downsampling + bilinear enlarging at the same storage | `baseline_error_vs_storage.png`, `baseline_side_by_side.png` |
+| `probability.py` | Repeats the simulation over 200 seeds: mean, SD and 95% intervals of the error | `probability_error_distribution.png` |
+| `demo.py --k 2 5 20 50 100` | Saves one demo frame per k (original, SVD and baseline side by side) | `demo_k*.png` |
 
 You can also run one script by itself, for example `python src/check_simulation.py`.
+
+**Live demo.** `python src/demo.py` opens a window with a slider for k (1 to 100). The first run computes the SVD once (about a minute) and saves it to `cache/svd_k100.npz`; later runs start at once.
 
 All parameters are set in one place, `src/config.py`: the stopping tolerance (10⁻¹²), the maximum number of iterations (10,000), the random seed (0), the simulation size and noise level, and the file paths.
 
@@ -116,6 +121,9 @@ The 95% energy rule gives only k = 2 (and 99% energy needs k = 16), but the k = 
 │   ├── check_simulation.py       # simulation test
 │   ├── run_real.py               # real image and library comparison
 │   ├── check_assumptions.py      # assumption checks
+│   ├── baseline.py               # SVD vs downsampling at the same storage
+│   ├── probability.py            # error distribution over 200 seeds
+│   ├── demo.py                   # live demo with a slider for k
 │   └── simulation.py             # Iteration 2 check (kept for reference only)
 ├── docs/                         # reports (PDF) and project plans (Excel)
 ├── requirements.txt
@@ -125,11 +133,11 @@ The 95% energy rule gives only k = 2 (and 99% energy needs k = 16), but the k = 
 ## Team contributions
 
 - **Wan Chi Kao:** the from-scratch SVD (`methods.py`, `test_methods.py`), the simulation test and stress test (`check_simulation.py`), and the code structure (`config.py`, `run_all.py`). Project leader for Iteration 3.
-- **Chengyuan Liu:** the small example, the real-image analysis and the assumption checks (`small_example.py`, `run_real.py`, `check_assumptions.py`, `verify.py`). Project leader for Iteration 2.
+- **Chengyuan Liu:** the small example, the real-image analysis and the assumption checks (`small_example.py`, `run_real.py`, `check_assumptions.py`, `verify.py`), the baseline comparison, the uncertainty study and the demo (`baseline.py`, `probability.py`, `demo.py`). Project leader for Iteration 2.
 
 ## Reports
 
+- [Final technical report](docs/final_report.pdf)
 - [Iteration 2 report](docs/iteration2.pdf)
-- [Iteration 3 report](docs/iteration3.pdf)
+- [Iteration 3 report](docs/Iteration3.pdf)
 - Project plans: [Iteration 2](docs/Iteration2_Project_Plan.xlsx), [Iteration 3](docs/Iteration3_Project_Plan.xlsx)
-
