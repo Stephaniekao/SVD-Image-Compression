@@ -13,6 +13,8 @@ We compress a grayscale image by keeping only its largest singular values. We wr
 |---|---|
 | RQ1 | How much storage does a rank-k SVD need for a given image quality? |
 | RQ2 | Does our from-scratch SVD match a library, and when is it slow? |
+| RQ3 | Does the SVD beat a simple baseline at the same storage? |
+| RQ4 | How much does the error vary over random simulated data, and does it match our prediction? |
 
 ## Dataset
 
@@ -102,6 +104,23 @@ The 95% energy rule gives only k = 2 (and 99% energy needs k = 16), but the k = 
 **Assumptions.** The simulation has a clear gap after σ₅, but the real image does not: its singular values go down slowly. A small total error can still hide large errors at single pixels, so we also look at the images. The image is 724 × 1086, so AᵀA is 1086 × 1086 with rank at most 724, which makes it singular. This is not a problem, because power iteration only finds the largest eigenvalues.
 
 ![Assumption checks](figures/assumption_checks.png)
+
+**Baseline (RQ3).** The baseline shrinks the image by averaging and enlarges it back, using the same number of stored values as the SVD.
+
+| k | Storage / mn | SVD error | Baseline error |
+|---:|---:|---:|---:|
+| 5 | 1.2% | 15.0% | 8.9% |
+| 20 | 4.6% | 9.1% | 7.2% |
+| 50 | 11.5% | 6.8% | 6.3% |
+| 100 | 23.0% | 5.3% | 5.5% |
+
+The baseline wins below about 19% storage, and the SVD wins above that. This does not contradict Eckart–Young, which compares matrices of the same rank, not the same storage: at the storage of k = 5, the baseline image has rank up to 78.
+
+![SVD vs downsampling](figures/baseline_error_vs_storage.png)
+
+**Uncertainty (RQ4).** Over 200 seeds, the rank-5 error ‖A₅ − L‖ / ‖L‖ has mean 1.438 × 10⁻³ and SD 7.3 × 10⁻⁵. The 95% confidence interval for the mean is [1.428, 1.448] × 10⁻³, and it contains our prediction 1.443 × 10⁻³.
+
+![Error over 200 seeds](figures/probability_error_distribution.png)
 
 ## Project structure
 
